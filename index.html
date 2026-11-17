@@ -1,0 +1,628 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>Cold Drift</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout concept: a ship's-manual wiki. Fixed contents column on the left (decks listed as a numbered stack),
+   reading column in the middle, "on this page" rail on the right. Rust accent borrowed from hull paint. */
+:root {
+  --bg: #eceff2;
+  --surface: #ffffff;
+  --surface-2: #f4f6f8;
+  --ink: #14181f;
+  --muted: #566170;
+  --line: #d3d9e0;
+  --accent: #b5410d;
+  --accent-ink: #ffffff;
+  --accent-soft: #f7e4da;
+  --link: #8f3208;
+  --code-bg: #e8ecf0;
+  --st-concept: #7b8594;
+  --st-greybox: #b7791f;
+  --st-blockout: #2b6cb0;
+  --st-detailed: #1f8a70;
+  --st-final: #2f855a;
+  --warn: #b42318;
+  --font-display: "Chakra Petch", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Consolas, monospace;
+  --topbar-h: 56px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c0f14;
+    --surface: #131822;
+    --surface-2: #19202c;
+    --ink: #e5e9ef;
+    --muted: #94a0b1;
+    --line: #263042;
+    --accent: #ff8a4c;
+    --accent-ink: #1a0d05;
+    --accent-soft: #2b1a10;
+    --link: #ffa273;
+    --code-bg: #1d2533;
+    --st-concept: #8b96a6;
+    --st-greybox: #e0a73a;
+    --st-blockout: #5aa0ea;
+    --st-detailed: #3cc2a1;
+    --st-final: #5cc58a;
+    --warn: #ff7b6e;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0c0f14;
+  --surface: #131822;
+  --surface-2: #19202c;
+  --ink: #e5e9ef;
+  --muted: #94a0b1;
+  --line: #263042;
+  --accent: #ff8a4c;
+  --accent-ink: #1a0d05;
+  --accent-soft: #2b1a10;
+  --link: #ffa273;
+  --code-bg: #1d2533;
+  --st-concept: #8b96a6;
+  --st-greybox: #e0a73a;
+  --st-blockout: #5aa0ea;
+  --st-detailed: #3cc2a1;
+  --st-final: #5cc58a;
+  --warn: #ff7b6e;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { scroll-padding-top: calc(var(--topbar-h) + env(safe-area-inset-top, 0px) + 16px); }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.65;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0;
+  min-height: 100%;
+}
+body::before {
+  content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px);
+  z-index: 40; background: var(--surface);
+}
+a { color: var(--link); text-underline-offset: 2px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+
+/* top bar */
+.topbar {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 30;
+  height: var(--topbar-h);
+  margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))) calc(-1 * max(16px, env(safe-area-inset-right, 0px)));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background: var(--surface); border-bottom: 1px solid var(--line);
+  display: flex; align-items: center; gap: 14px;
+}
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); flex: none; }
+.brand svg { width: 26px; height: 26px; color: var(--accent); }
+.brand b { font-family: var(--font-display); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; font-size: 1.02rem; }
+.brand small { font-family: var(--font-mono); font-size: .72rem; color: var(--muted); }
+.search { position: relative; flex: 1; max-width: 520px; margin-left: auto; }
+.search input {
+  width: 100%; height: 36px; padding: 0 44px 0 12px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--surface-2); font-size: .94rem;
+}
+.search input::placeholder { color: var(--muted); }
+.search kbd {
+  position: absolute; right: 8px; top: 7px; font-family: var(--font-mono); font-size: .72rem; color: var(--muted);
+  border: 1px solid var(--line); border-radius: 4px; padding: 0 6px; line-height: 20px; background: var(--surface);
+}
+.menu-btn { display: none; height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); font-weight: 500; }
+
+/* shell */
+.shell { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 0 40px; max-width: 1320px; margin: 0 auto; }
+.side {
+  position: sticky; top: calc(var(--topbar-h) + env(safe-area-inset-top, 0px));
+  align-self: start; max-height: calc(100vh - var(--topbar-h) - env(safe-area-inset-top, 0px));
+  overflow-y: auto; padding: 22px 6px 40px 0; border-right: 1px solid var(--line);
+}
+.side h2 {
+  font-family: var(--font-display); font-weight: 600; font-size: .76rem; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--muted); margin: 22px 0 6px; padding-right: 10px;
+}
+.side h2:first-child { margin-top: 0; }
+.side ul { list-style: none; margin: 0; padding: 0; }
+.side a.item {
+  display: flex; align-items: center; gap: 10px; padding: 6px 10px 6px 12px; margin-right: 10px;
+  color: var(--ink); text-decoration: none; border-radius: 6px; font-size: .94rem; line-height: 1.35; position: relative;
+}
+.side a.item:hover { background: var(--surface-2); }
+.side a.item[aria-current="page"] { background: var(--accent-soft); font-weight: 600; }
+.side a.item .num {
+  font-family: var(--font-mono); font-size: .76rem; width: 24px; text-align: right; color: var(--muted); flex: none;
+}
+.side a.item .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--st-concept); flex: none; margin-left: auto; }
+.side a.item .t { min-width: 0; overflow-wrap: anywhere; }
+.side .recent { margin: 24px 10px 0 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: .82rem; color: var(--muted); }
+.side .recent a { display: block; color: var(--ink); text-decoration: none; padding: 2px 0; }
+.side .recent a:hover { text-decoration: underline; }
+.side .recent time { font-family: var(--font-mono); font-size: .72rem; margin-left: 6px; color: var(--muted); }
+.side .newbtn {
+  margin: 18px 10px 0 0; width: calc(100% - 10px); height: 36px; border: 1px dashed var(--line); background: transparent;
+  border-radius: 6px; color: var(--muted); font-weight: 500;
+}
+.side .newbtn:hover { border-color: var(--accent); color: var(--accent); }
+.hits a.item { display: block; }
+.hits .snip { display: block; font-size: .82rem; color: var(--muted); margin-top: 2px; }
+.hits mark { background: var(--accent-soft); color: inherit; border-radius: 2px; padding: 0 1px; }
+
+/* main */
+main { padding: 28px 0 80px; min-width: 0; }
+.page { display: grid; grid-template-columns: minmax(0, 76ch) 190px; gap: 0 48px; align-items: start; }
+.page > .col { min-width: 0; }
+.crumbs { font-family: var(--font-display); font-weight: 600; font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+h1.title { font-family: var(--font-display); font-weight: 700; font-size: clamp(1.8rem, 3.4vw, 2.5rem); line-height: 1.12; margin: 8px 0 12px; text-wrap: balance; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; color: var(--muted); font-size: .86rem; margin-bottom: 8px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-display); font-weight: 600; font-size: .74rem;
+  letter-spacing: .08em; text-transform: uppercase; padding: 2px 9px; border-radius: 4px; border: 1px solid currentColor; color: var(--st-concept);
+}
+.chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.chip.concept { color: var(--st-concept); } .chip.greybox { color: var(--st-greybox); } .chip.blockout { color: var(--st-blockout); }
+.chip.detailed { color: var(--st-detailed); } .chip.final { color: var(--st-final); }
+.actions { margin-left: auto; display: flex; gap: 8px; }
+.btn {
+  height: 34px; padding: 0 14px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); font-weight: 500; font-size: .9rem;
+}
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.btn.danger { color: var(--warn); }
+.btn[disabled] { opacity: .55; cursor: default; }
+
+.stack-card { margin: 18px 0 8px; padding: 14px 14px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.stack-card h3 { margin: 0 0 10px; font-family: var(--font-display); font-weight: 600; font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.stack { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; }
+.stack a {
+  display: block; text-align: center; text-decoration: none; color: var(--ink); background: var(--surface-2);
+  border: 1px solid var(--line); border-bottom: 4px solid var(--st-concept); border-radius: 4px; padding: 6px 0 4px;
+  font-family: var(--font-mono); font-size: .85rem;
+}
+.stack a:hover { border-color: var(--accent); }
+.stack a.concept { border-bottom-color: var(--st-concept); } .stack a.greybox { border-bottom-color: var(--st-greybox); }
+.stack a.blockout { border-bottom-color: var(--st-blockout); } .stack a.detailed { border-bottom-color: var(--st-detailed); }
+.stack a.final { border-bottom-color: var(--st-final); } .stack a.none { opacity: .45; }
+.stack-ends { display: flex; justify-content: space-between; font-size: .76rem; color: var(--muted); margin-top: 6px; }
+.legend { display: flex; gap: 6px 14px; flex-wrap: wrap; margin-top: 10px; font-size: .78rem; color: var(--muted); }
+.legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+
+/* article */
+.prose { margin-top: 18px; overflow-wrap: anywhere; }
+.prose > :first-child { margin-top: 0; }
+.prose h2 { font-family: var(--font-display); font-weight: 600; font-size: 1.45rem; margin: 2.1em 0 .5em; padding-top: .5em; border-top: 1px solid var(--line); line-height: 1.2; }
+.prose h3 { font-family: var(--font-display); font-weight: 600; font-size: 1.12rem; margin: 1.6em 0 .4em; }
+.prose h4 { font-size: .95rem; margin: 1.4em 0 .3em; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.prose p, .prose ul, .prose ol, .prose blockquote, .prose pre { margin: .8em 0; }
+.prose ul, .prose ol { padding-left: 1.4em; }
+.prose li { margin: .25em 0; }
+.prose li:has(> input[type="checkbox"]) { list-style: none; margin-left: -1.2em; }
+.prose input[type="checkbox"] { width: 16px; height: 16px; margin-right: 8px; vertical-align: -2px; accent-color: var(--accent); }
+.prose code { font-family: var(--font-mono); font-size: .86em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+.prose pre { background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow-x: auto; }
+.prose pre code { background: none; padding: 0; }
+.prose blockquote { margin-left: 0; padding: 4px 16px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 6px 6px 0; }
+.prose blockquote p { margin: .4em 0; }
+.prose a.missing { color: var(--warn); text-decoration-style: dashed; }
+.prose hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+.table-wrap { overflow-x: auto; margin: 1em 0; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.prose table { border-collapse: collapse; width: 100%; font-size: .92rem; line-height: 1.45; }
+.prose th, .prose td { padding: 8px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.prose th { font-family: var(--font-display); font-weight: 600; font-size: .76rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); background: var(--surface-2); }
+.prose tr:last-child td { border-bottom: 0; }
+.prose td:first-child { font-weight: 500; }
+.backlinks { margin-top: 44px; padding-top: 16px; border-top: 1px solid var(--line); font-size: .88rem; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.backlinks a { padding: 2px 10px; border: 1px solid var(--line); border-radius: 999px; text-decoration: none; color: var(--ink); background: var(--surface); }
+.backlinks a:hover { border-color: var(--accent); }
+
+.rail { position: sticky; top: calc(var(--topbar-h) + env(safe-area-inset-top, 0px) + 28px); font-size: .84rem; }
+.rail h4 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 600; font-size: .74rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.rail a { display: block; color: var(--muted); text-decoration: none; padding: 3px 0 3px 12px; border-left: 2px solid var(--line); line-height: 1.35; }
+.rail a.l3 { padding-left: 24px; }
+.rail a:hover { color: var(--ink); border-left-color: var(--accent); }
+
+/* states */
+.state { max-width: 60ch; margin: 12vh auto 0; text-align: left; }
+.state h1 { font-family: var(--font-display); font-size: 1.7rem; margin: 0 0 10px; }
+.state p { color: var(--muted); margin: .5em 0; }
+.pulse { height: 10px; width: 160px; border-radius: 5px; background: linear-gradient(90deg, var(--line), var(--accent-soft), var(--line)); background-size: 200% 100%; animation: sweep 1.6s linear infinite; margin: 18px 0 0; }
+@keyframes sweep { to { background-position: -200% 0; } }
+
+/* editor */
+.editor { display: grid; gap: 14px; margin-top: 18px; }
+.editor .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.editor label { display: grid; gap: 4px; font-size: .78rem; font-family: var(--font-display); font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.editor input, .editor select, .editor textarea {
+  width: 100%; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); padding: 8px 10px; font-size: .96rem;
+  text-transform: none; letter-spacing: 0; font-family: var(--font-body); font-weight: 400; color: var(--ink);
+}
+.editor textarea { font-family: var(--font-mono); font-size: .88rem; line-height: 1.55; min-height: 52vh; resize: vertical; }
+.editor .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.editor .hint { font-size: .8rem; color: var(--muted); }
+.tabs { display: flex; gap: 4px; }
+.tabs button { height: 30px; padding: 0 12px; border: 1px solid var(--line); background: var(--surface-2); border-radius: 6px 6px 0 0; font-size: .86rem; }
+.tabs button[aria-pressed="true"] { background: var(--surface); border-bottom-color: var(--surface); font-weight: 600; }
+.preview { border: 1px solid var(--line); border-radius: 0 8px 8px 8px; padding: 6px 18px 18px; background: var(--surface); min-height: 30vh; }
+.toast {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 60;
+  background: var(--ink); color: var(--bg); padding: 8px 16px; border-radius: 8px; font-size: .9rem; max-width: 90vw;
+}
+.scrim { display: none; }
+
+@media (max-width: 1180px) {
+  .page { grid-template-columns: minmax(0, 1fr); }
+  .rail { display: none; }
+}
+@media (max-width: 860px) {
+  .menu-btn { display: inline-block; }
+  .brand small { display: none; }
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  .side {
+    position: fixed; z-index: 50; left: 0; top: calc(var(--topbar-h) + env(safe-area-inset-top, 0px)); bottom: 0; width: min(320px, 86vw);
+    max-height: none; background: var(--surface); padding: 18px 8px 40px max(16px, env(safe-area-inset-left, 0px));
+    border-right: 1px solid var(--line); transform: translateX(-102%); transition: transform .18s ease;
+  }
+  body.drawer .side { transform: none; }
+  body.drawer .scrim { display: block; position: fixed; inset: 0; z-index: 45; background: rgba(0, 0, 0, .45); }
+  .search kbd { display: none; }
+  .stack { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  main { padding-top: 20px; }
+}
+@media (prefers-reduced-motion: reduce) { .pulse { animation: none; } .side { transition: none; } }
+</style>
+
+<header class="topbar">
+  <button class="menu-btn" id="menuBtn" aria-label="Open the page list">Pages</button>
+  <a class="brand" href="#home" aria-label="Cold Drift home">
+    <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M26 9.5A12 12 0 1 0 26 22.5"/><circle cx="16" cy="16" r="4.2" fill="currentColor" stroke="none"/></svg>
+    <b>COLD DRIFT</b><small>An Expanse Story</small>
+  </a>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search the wiki" autocomplete="off" aria-label="Search the wiki">
+    <kbd>/</kbd>
+  </div>
+</header>
+<div class="scrim" id="scrim"></div>
+<div class="shell">
+  <nav class="side" id="side" aria-label="Wiki pages"></nav>
+  <main id="main" aria-live="polite">
+    <div class="state"><h1>Opening the ship's records</h1><p>Loading pages.</p><div class="pulse"></div></div>
+  </main>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+<script>
+(function () {
+  "use strict";
+  var STATUS = {
+    concept:  "Concept",
+    greybox:  "Greybox",
+    blockout: "Blockout",
+    detailed: "Detailed",
+    final:    "Final"
+  };
+  var SECTION_ORDER = ["Project", "Story", "Decks", "Puzzles", "Pipeline", "Reference"];
+  var RESERVED = /^(settings|sidebar|customize|upgrade|downloads|comment-.*)$/;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var pages = {};
+  var loaded = false;
+  var storeProblem = "";
+  var canEdit = false;
+  var dbRef = null;
+  var mode = "view";        // view | edit | new
+  var current = routeFromHash();
+  var query = "";
+  var saving = false;
+  var draft = null;
+  var loadTimer = null;
+
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function routeFromHash() {
+    var h = "";
+    try { h = decodeURIComponent((location.hash || "").slice(1)); } catch (e) { h = ""; }
+    return /^[a-z0-9-]+$/.test(h) ? h : "home";
+  }
+  function slugify(t) { return String(t).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60); }
+  function fmtDate(iso) {
+    if (!iso) return "";
+    var d = new Date(iso);
+    if (isNaN(d)) return "";
+    return d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+  }
+  function toast(msg) {
+    var t = $("toast"); t.textContent = msg; t.hidden = false;
+    clearTimeout(toast._t); toast._t = setTimeout(function () { t.hidden = true; }, 3200);
+  }
+  function list() { return Object.keys(pages).map(function (k) { return pages[k]; }); }
+  function byOrder(a, b) { return (a.order || 0) - (b.order || 0) || String(a.title).localeCompare(String(b.title)); }
+
+  /* ---------- markdown ---------- */
+  function renderMarkdown(src) {
+    var s = String(src || "").replace(/\[\[([a-z0-9-]+)(?:\|([^\]]+))?\]\]/g, function (m, slug, label) {
+      return "[" + (label || (pages[slug] ? pages[slug].title : slug)) + "](#" + slug + ")";
+    });
+    var html;
+    if (window.marked && window.DOMPurify) {
+      html = window.DOMPurify.sanitize(window.marked.parse(s, { gfm: true }));
+    } else {
+      html = "<pre>" + esc(s) + "</pre>";
+    }
+    var box = document.createElement("div");
+    box.innerHTML = html;
+    var used = {};
+    box.querySelectorAll("h2, h3").forEach(function (h) {
+      var id = slugify(h.textContent) || "section";
+      var n = used[id] = (used[id] || 0) + 1;
+      h.id = "s-" + id + (n > 1 ? "-" + n : "");
+    });
+    box.querySelectorAll("a[href]").forEach(function (a) {
+      var href = a.getAttribute("href");
+      if (/^https?:/i.test(href)) { a.target = "_blank"; a.rel = "noopener noreferrer"; }
+      else if (href.charAt(0) === "#") {
+        var slug = href.slice(1);
+        if (slug.indexOf("s-") === 0) return;
+        if (loaded && !pages[slug]) { a.classList.add("missing"); a.title = "No page called " + slug + " yet"; }
+      }
+    });
+    box.querySelectorAll("table").forEach(function (t) {
+      var w = document.createElement("div"); w.className = "table-wrap";
+      t.parentNode.insertBefore(w, t); w.appendChild(t);
+    });
+    box.querySelectorAll("input[type=checkbox]").forEach(function (c) { c.disabled = !canEdit; });
+    return box;
+  }
+
+  /* ---------- sidebar ---------- */
+  function sectionsOf(all) {
+    var map = {};
+    all.forEach(function (p) { var s = p.section || "Other"; (map[s] = map[s] || []).push(p); });
+    var names = Object.keys(map).sort(function (a, b) {
+      var ia = SECTION_ORDER.indexOf(a), ib = SECTION_ORDER.indexOf(b);
+      if (ia < 0) ia = 99; if (ib < 0) ib = 99;
+      return ia - ib || a.localeCompare(b);
+    });
+    return names.map(function (n) { return { name: n, pages: map[n].sort(byOrder) }; });
+  }
+  function snippet(body, q) {
+    var text = String(body || "").replace(/[#*_`>|\-\[\]]+/g, " ").replace(/\s+/g, " ");
+    var i = text.toLowerCase().indexOf(q.toLowerCase());
+    if (i < 0) return "";
+    var a = Math.max(0, i - 40), b = Math.min(text.length, i + q.length + 70);
+    var pre = esc(text.slice(a, i)), hit = esc(text.slice(i, i + q.length)), post = esc(text.slice(i + q.length, b));
+    return (a > 0 ? "… " : "") + pre + "<mark>" + hit + "</mark>" + post + (b < text.length ? " …" : "");
+  }
+  function renderSide() {
+    var side = $("side"), all = list(), html = "";
+    if (query) {
+      var q = query.toLowerCase();
+      var hits = all.map(function (p) {
+        var t = String(p.title || "").toLowerCase().indexOf(q) >= 0 ? 2 : 0;
+        var b = String(p.body || "").toLowerCase().indexOf(q) >= 0 ? 1 : 0;
+        return { p: p, score: t * 10 + b };
+      }).filter(function (h) { return h.score > 0; }).sort(function (a, b) { return b.score - a.score || byOrder(a.p, b.p); });
+      html += "<h2>" + hits.length + (hits.length === 1 ? " result" : " results") + "</h2><ul class='hits'>";
+      hits.forEach(function (h) {
+        html += "<li><a class='item' href='#" + h.p.slug + "'><span class='t'>" + esc(h.p.title) +
+          "<span class='snip'>" + (snippet(h.p.body, query) || esc(h.p.section || "")) + "</span></span></a></li>";
+      });
+      html += "</ul>";
+      side.innerHTML = html;
+      return;
+    }
+    sectionsOf(all).forEach(function (sec) {
+      html += "<h2>" + esc(sec.name) + "</h2><ul>";
+      sec.pages.forEach(function (p) {
+        var cur = p.slug === current && mode !== "new" ? " aria-current='page'" : "";
+        var num = p.deck ? "<span class='num'>" + esc(p.deck) + "</span>" : "";
+        var dot = p.status && STATUS[p.status] ? "<span class='dot' style='background:var(--st-" + p.status + ")' title='" + esc(STATUS[p.status]) + "'></span>" : "";
+        html += "<li><a class='item' href='#" + p.slug + "'" + cur + ">" + num + "<span class='t'>" + esc(p.title) + "</span>" + dot + "</a></li>";
+      });
+      html += "</ul>";
+    });
+    var recent = all.filter(function (p) { return p.updatedAt; }).sort(function (a, b) { return String(b.updatedAt).localeCompare(String(a.updatedAt)); }).slice(0, 5);
+    if (recent.length) {
+      html += "<div class='recent'><strong>Recently edited</strong>";
+      recent.forEach(function (p) { html += "<a href='#" + p.slug + "'>" + esc(p.title) + "<time>" + esc(fmtDate(p.updatedAt)) + "</time></a>"; });
+      html += "</div>";
+    }
+    if (canEdit && loaded) html += "<button class='newbtn' id='newBtn' type='button'>+ New page</button>";
+    side.innerHTML = html;
+    var nb = $("newBtn");
+    if (nb) nb.addEventListener("click", function () { startEdit(null); });
+  }
+
+  /* ---------- main ---------- */
+  function stackCard() {
+    var cells = "", any = false;
+    for (var n = 1; n <= 10; n++) {
+      var p = list().filter(function (x) { return Number(x.deck) === n; })[0];
+      if (p) { any = true; cells += "<a class='" + (p.status || "concept") + "' href='#" + p.slug + "' title='Deck " + n + ": " + esc(p.title) + " (" + esc(STATUS[p.status] || "Concept") + ")'>" + n + "</a>"; }
+      else cells += "<a class='none' aria-hidden='true' tabindex='-1'>" + n + "</a>";
+    }
+    if (!any) return "";
+    var leg = Object.keys(STATUS).map(function (k) { return "<span><i style='background:var(--st-" + k + ")'></i>" + STATUS[k] + "</span>"; }).join("");
+    return "<section class='stack-card' aria-label='Build status by deck'><h3><span>Build status by deck</span><span>top of ship to engines</span></h3>" +
+      "<div class='stack'>" + cells + "</div><div class='stack-ends'><span>Deck 1, nose</span><span>Deck 10, reactor</span></div><div class='legend'>" + leg + "</div></section>";
+  }
+  function backlinksFor(slug) {
+    return list().filter(function (p) {
+      return p.slug !== slug && (String(p.body || "").indexOf("[[" + slug + "]]") >= 0 || String(p.body || "").indexOf("[[" + slug + "|") >= 0 || String(p.body || "").indexOf("](#" + slug + ")") >= 0);
+    }).sort(byOrder);
+  }
+  function renderMain() {
+    var main = $("main");
+    if (!loaded) {
+      main.innerHTML = "<div class='state'><h1>Opening the ship's records</h1><p>" + (storeProblem || "Loading pages.") + "</p><div class='pulse'></div></div>";
+      return;
+    }
+    if (mode !== "view") { renderEditor(); return; }
+    var p = pages[current];
+    if (!p) {
+      var none = list().length === 0;
+      main.innerHTML = "<div class='state'><h1>" + (none ? "The wiki is empty" : "No page called “" + esc(current) + "”") + "</h1>" +
+        "<p>" + (none ? "Pages appear here as soon as they are written." : "That page has not been written yet, or it was renamed.") + "</p>" +
+        (canEdit ? "<p><button class='btn primary' id='mkBtn' type='button'>Create " + (none ? "the first page" : "this page") + "</button></p>" : "<p><a href='#home'>Back to the overview</a></p>") + "</div>";
+      var mk = $("mkBtn"); if (mk) mk.addEventListener("click", function () { startEdit(null, none ? "home" : current); });
+      return;
+    }
+    var chip = p.status && STATUS[p.status] ? "<span class='chip " + p.status + "'>" + STATUS[p.status] + "</span>" : "";
+    var crumbs = esc(p.section || "") + (p.deck ? "<span>Deck " + esc(p.deck) + "</span>" : "");
+    var meta = chip + (p.updatedAt ? "<span>Edited " + esc(fmtDate(p.updatedAt)) + "</span>" : "") +
+      (canEdit ? "<span class='actions'><button class='btn' id='editBtn' type='button'>Edit page</button></span>" : "");
+    var back = backlinksFor(p.slug);
+    main.innerHTML = "<article class='page'><div class='col'>" +
+      "<div class='crumbs'>" + crumbs + "</div><h1 class='title'>" + esc(p.title) + "</h1><div class='meta'>" + meta + "</div>" +
+      (p.slug === "home" ? stackCard() : "") +
+      "<div class='prose' id='prose'></div>" +
+      (back.length ? "<div class='backlinks'><span>Linked from</span>" + back.map(function (b) { return "<a href='#" + b.slug + "'>" + esc(b.title) + "</a>"; }).join("") + "</div>" : "") +
+      "</div><aside class='rail' id='rail' aria-label='On this page'></aside></article>";
+    var prose = $("prose"), body = renderMarkdown(p.body);
+    while (body.firstChild) prose.appendChild(body.firstChild);
+    var heads = prose.querySelectorAll("h2, h3"), rail = $("rail");
+    if (heads.length > 2) {
+      var r = "<h4>On this page</h4>";
+      heads.forEach(function (h) { r += "<a class='" + (h.tagName === "H3" ? "l3" : "") + "' href='#" + h.id + "' data-jump='" + h.id + "'>" + esc(h.textContent) + "</a>"; });
+      rail.innerHTML = r;
+      rail.querySelectorAll("a").forEach(function (a) {
+        a.addEventListener("click", function (ev) { ev.preventDefault(); var t = document.getElementById(a.getAttribute("data-jump")); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); });
+      });
+    } else rail.style.display = "none";
+    prose.querySelectorAll("a[href^='#s-']").forEach(function (a) {
+      a.addEventListener("click", function (ev) { ev.preventDefault(); var t = document.getElementById(a.getAttribute("href").slice(1)); if (t) t.scrollIntoView({ behavior: "smooth" }); });
+    });
+    if (canEdit) {
+      var boxes = prose.querySelectorAll("input[type=checkbox]");
+      boxes.forEach(function (c, i) { c.addEventListener("change", function () { toggleTask(p, i, c.checked, c); }); });
+      $("editBtn").addEventListener("click", function () { startEdit(p.slug); });
+    }
+    document.title = p.title + " · Cold Drift";
+  }
+
+  /* ---------- editing ---------- */
+  function startEdit(slug, suggestSlug) {
+    var p = slug ? pages[slug] : null;
+    draft = p ? { slug: p.slug, title: p.title || "", section: p.section || "", deck: p.deck || "", order: p.order || 0, status: p.status || "", body: p.body || "", isNew: false }
+              : { slug: suggestSlug || "", title: suggestSlug ? (suggestSlug === "home" ? "Overview" : suggestSlug) : "", section: suggestSlug === "home" ? "Project" : "", deck: "", order: 0, status: "", body: "", isNew: true };
+    mode = p ? "edit" : "new";
+    renderSide(); renderMain(); window.scrollTo(0, 0);
+  }
+  function renderEditor() {
+    var main = $("main"), d = draft;
+    var secs = sectionsOf(list()).map(function (s) { return "<option value='" + esc(s.name) + "'>"; }).join("");
+    var st = "<option value=''>None</option>" + Object.keys(STATUS).map(function (k) { return "<option value='" + k + "'>" + STATUS[k] + "</option>"; }).join("");
+    main.innerHTML = "<div class='page'><div class='col'><div class='crumbs'>" + (d.isNew ? "New page" : "Editing") + "</div>" +
+      "<form class='editor' id='form' autocomplete='off'>" +
+      "<div class='row'><label>Title<input id='f-title' required></label><label>Section<input id='f-section' list='f-secs' required></label><datalist id='f-secs'>" + secs + "</datalist></div>" +
+      "<div class='row'><label>Deck number<input id='f-deck' type='number' min='1' max='10' placeholder='Decks only'></label><label>Sort order<input id='f-order' type='number'></label><label>Status<select id='f-status'>" + st + "</select></label>" +
+      (d.isNew ? "<label>Page address<input id='f-slug' pattern='[a-z0-9\\-]+' placeholder='lowercase-with-hyphens'></label>" : "") + "</div>" +
+      "<div><div class='tabs' role='group' aria-label='Editor view'><button type='button' id='t-write' aria-pressed='true'>Write</button><button type='button' id='t-prev' aria-pressed='false'>Preview</button></div>" +
+      "<div id='pane'><label style='margin-top:-1px'><span class='hint' style='text-transform:none;letter-spacing:0;font-family:var(--font-body);font-weight:400'>Markdown. Link pages with [[page-address]] or [[page-address|label]].</span><textarea id='f-body' spellcheck='true'></textarea></label></div></div>" +
+      "<div class='bar'><button class='btn primary' id='saveBtn' type='submit'>Save page</button><button class='btn' id='cancelBtn' type='button'>Cancel</button>" +
+      (d.isNew ? "" : "<span style='flex:1'></span><button class='btn danger' id='delBtn' type='button'>Delete page</button>") + "</div></form></div></div>";
+    $("f-title").value = d.title; $("f-section").value = d.section; $("f-deck").value = d.deck; $("f-order").value = d.order; $("f-status").value = d.status; $("f-body").value = d.body;
+    if (d.isNew && $("f-slug")) { $("f-slug").value = d.slug; $("f-title").addEventListener("input", function () { if (!$("f-slug").dataset.touched) $("f-slug").value = slugify($("f-title").value); }); $("f-slug").addEventListener("input", function () { $("f-slug").dataset.touched = "1"; }); }
+    function sync() { d.title = $("f-title").value; d.section = $("f-section").value; d.deck = $("f-deck").value; d.order = $("f-order").value; d.status = $("f-status").value; d.body = $("f-body") ? $("f-body").value : d.body; }
+    $("t-prev").addEventListener("click", function () {
+      sync(); $("t-prev").setAttribute("aria-pressed", "true"); $("t-write").setAttribute("aria-pressed", "false");
+      var pv = document.createElement("div"); pv.className = "preview prose"; var b = renderMarkdown(d.body);
+      while (b.firstChild) pv.appendChild(b.firstChild);
+      $("pane").innerHTML = ""; $("pane").appendChild(pv);
+    });
+    $("t-write").addEventListener("click", function () {
+      $("t-write").setAttribute("aria-pressed", "true"); $("t-prev").setAttribute("aria-pressed", "false");
+      $("pane").innerHTML = "<label><textarea id='f-body' spellcheck='true'></textarea></label>"; $("f-body").value = d.body; $("f-body").focus();
+    });
+    $("cancelBtn").addEventListener("click", function () { mode = "view"; draft = null; renderSide(); renderMain(); });
+    var del = $("delBtn");
+    if (del) del.addEventListener("click", function () {
+      if (del.dataset.armed !== "1") { del.dataset.armed = "1"; del.textContent = "Click again to delete for good"; return; }
+      deletePage(d.slug);
+    });
+    $("form").addEventListener("submit", function (ev) { ev.preventDefault(); sync(); savePage(); });
+  }
+  function savePage() {
+    var d = draft;
+    if (saving || !dbRef) return;
+    var slug = d.isNew ? ($("f-slug") ? $("f-slug").value.trim() : d.slug) : d.slug;
+    if (!/^[a-z0-9-]+$/.test(slug) || RESERVED.test(slug)) { toast("Use a page address of lowercase letters, digits and hyphens."); return; }
+    if (d.isNew && pages[slug]) { toast("A page with that address already exists."); return; }
+    if (!d.title.trim() || !d.section.trim()) { toast("A page needs a title and a section."); return; }
+    var data = { title: d.title.trim(), section: d.section.trim(), order: Number(d.order) || 0, body: d.body, updatedAt: new Date().toISOString() };
+    if (d.status) data.status = d.status;
+    if (d.deck !== "" && !isNaN(Number(d.deck))) data.deck = Number(d.deck);
+    saving = true; $("saveBtn").disabled = true;
+    dbRef.doc("pages/" + slug).set(data).then(function () {
+      pages[slug] = Object.assign({ slug: slug }, data);
+      mode = "view"; draft = null; current = slug;
+      if (routeFromHash() !== slug) location.hash = slug;
+      renderSide(); renderMain(); window.scrollTo(0, 0); toast("Saved.");
+    }).catch(function (e) {
+      toast("Could not save: " + (e && e.message ? e.message : "the store refused the write."));
+      var sb = $("saveBtn"); if (sb) sb.disabled = false;
+    }).then(function () { saving = false; });
+  }
+  function deletePage(slug) {
+    if (saving || !dbRef) return;
+    saving = true;
+    dbRef.doc("pages/" + slug).delete().then(function () {
+      delete pages[slug]; mode = "view"; draft = null; current = "home"; location.hash = "home";
+      renderSide(); renderMain(); toast("Page deleted.");
+    }).catch(function (e) { toast("Could not delete: " + (e && e.message ? e.message : "refused.")); }).then(function () { saving = false; });
+  }
+  function toggleTask(p, index, checked, box) {
+    if (saving || !dbRef) { box.checked = !checked; return; }
+    var n = -1;
+    var next = String(p.body || "").replace(/^(\s*(?:[-*+]|\d+\.)\s+)\[( |x|X)\]/gm, function (m, lead) { n++; return n === index ? lead + "[" + (checked ? "x" : " ") + "]" : m; });
+    if (n < index) { box.checked = !checked; toast("Could not find that checkbox in the page source."); return; }
+    saving = true;
+    var stamp = new Date().toISOString();
+    dbRef.doc("pages/" + p.slug).update({ body: next, updatedAt: stamp }).then(function () {
+      p.body = next; p.updatedAt = stamp;
+    }).catch(function (e) { box.checked = !checked; toast("Could not save: " + (e && e.message ? e.message : "refused.")); }).then(function () { saving = false; });
+  }
+
+  /* ---------- routing, search, drawer ---------- */
+  function go() {
+    var next = routeFromHash();
+    if (location.hash && next === "home" && location.hash.slice(1).indexOf("s-") === 0) return;   // in-page jump
+    if (location.hash.slice(1).indexOf("s-") === 0) return;
+    current = next; mode = "view"; draft = null;
+    document.body.classList.remove("drawer");
+    renderSide(); renderMain(); window.scrollTo(0, 0);
+    if (!pages[current]) document.title = "Cold Drift";
+  }
+  window.addEventListener("hashchange", go);
+  $("q").addEventListener("input", function (e) { query = e.target.value.trim(); renderSide(); });
+  document.addEventListener("keydown", function (e) {
+    var tag = (e.target && e.target.tagName) || "";
+    if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(tag)) { e.preventDefault(); $("q").focus(); }
+    if (e.key === "Escape") { if (query) { $("q").value = ""; query = ""; renderSide(); } document.body.classList.remove("drawer"); }
+  });
+  $("menuBtn").addEventListener("click", function () { document.body.classList.toggle("drawer"); });
+  $("scrim").addEventListener("click", function () { document.body.classList.remove("drawer"); });
+  $("side").addEventListener("click", function (e) { if (e.target.closest && e.target.closest("a.item")) document.body.classList.remove("drawer"); });
+
+  /* ---------- store ---------- */
+  renderSide();
+  loadTimer = setTimeout(function () { if (!loaded) { storeProblem = "This is taking longer than usual. The page store may not be reachable from here yet."; renderMain(); } }, 10000);
+  var SNAP = {"deck-9": {"body": "## At a glance\n\n| | |\n|---|---|\n| Floor Z | 6.80 m |\n| Height | 4.7 m |\n| Inner size | 11.5 by 10 m |\n| Access | Shaft ladder |\n| Sign | CARGO on the -Y wall |\n\n## Layout\n\n- Crates in the open bay.\n- Two PDC ammunition drums on the outboard sides.\n\n## Puzzle hooks\n\nLocked until late. Cargo manifest and ammunition puzzles.\n\nStory act: Act 6, The choice.\n\n## To do\n\n- [ ] Model the outboard PDC bays\n\nBack to [[decks-overview]].", "deck": 9, "order": 9, "section": "Decks", "status": "greybox", "title": "PDC Compartment and Cargo Bay", "updatedAt": "2026-11-17T15:40:00.000Z"}, "unreal-setup": {"body": "## Project\n\nUnreal Engine 5.8 (stable). The First Person template character is the test pawn.\n\n## Importing the FBX\n\n1. Import `Roci_Graybox.fbx`. Interchange imports each mesh as a separate asset by default, which is what we want.\n2. Place the assets in the level. Keep the transform at the origin so everything lines up.\n\n## Collision\n\n- **Project setting:** Edit, Project Settings, Physics, Default Shape Complexity = **Use Complex Collision As Simple**. Imported walls and floors then collide without separate collision hulls. This also cleared the Player Start BAD SIZE error.\n- **NoCollision:** set Collision Presets to NoCollision on every object named `_NoCol`:\n  - `Shaft_Ladder_NoCol`\n  - `Loft_Ladder_NoCol`\n  - `Ladder_Railings_NoCol`\n  - `Deck_Signs_NoCol`\n\n## Re-importing\n\nThe script regenerates every object, so stale ones can remain in the level. After a re-import, delete assets that no longer exist, such as the old `Stairs_1to2_A`.", "order": 3, "section": "Pipeline", "title": "Unreal Setup", "updatedAt": "2026-11-17T15:40:00.000Z"}, "ladder-blueprint": {"body": "`BP_ShaftLadder` is an Actor Blueprint with a Box Collision trigger. The player entering the box switches to Flying movement, and leaving it switches back to Falling.\n\n## Components\n\n- Box Collision, Collision Presets = `OverlapOnlyPawn`, Generate Overlap Events on.\n- Location and Box Extent from [[stairs-and-ladders]]. Extent is half-size.\n\n## Variables\n\n- `Climber` (Character reference), `Climbing` (Boolean).\n\n## Event graph\n\n**On Component Begin Overlap**\n1. Cast To Character from Other Actor.\n2. Set Climber, Set Climbing (checked).\n3. Get Character Movement, then Set Movement Mode (Flying), Set Max Fly Speed 200, Set Braking Deceleration Flying 2000.\n\n**On Component End Overlap**\n1. Cast To Character, then Get Character Movement, Set Movement Mode (Falling).\n2. Set Climbing (unchecked), Set Climber (empty).\n\n**Event Tick**\n1. Branch on Climbing.\n2. Add Movement Input on Climber, World Direction (0, 0, 1). Scale = Space Bar down minus Left Ctrl down.\n\n## Gotchas\n\n- Use the plain **Get Player Controller**, not the Player State version, or the compile fails with a Target error.\n- Search **Select** and **Subtract** for the math nodes in UE 5.8. Or use two Branch and Add Movement Input chains, one for Space (scale 1) and one for Left Ctrl (scale -1).\n- W/S climbing needs an edit to the character's movement function. It is optional.", "order": 4, "section": "Pipeline", "status": "blockout", "title": "Ladder Blueprint", "updatedAt": "2026-11-17T15:40:00.000Z"}, "decision-log": {"body": "Newest first. Add a line here whenever a choice is made.\n\n## 2026-11-17\n\n- This wiki becomes the source of truth for the project.\n- The game is named **COLD DRIFT**, subtitle \"An Expanse Story\".\n- Player motivation: tell the superiors about the treasure, or protect the Roci's legacy and the fragile pact between factions. Set after season 6. See [[story-motivation]].\n- The player's faction taking the Roci should end badly, for example under a captain who is going off the rails.\n- The railgun gets a puzzle: clear a jam, bring it back online. See [[puzzle-railgun]].\n- The crew are the voice of the story, through terminals, logs and recordings. The ship chimes in indirectly, and there is no AI voice. See [[story-voices]].\n\n## 2026-11-16\n\n- Bridge shape taken from the hand-edited Blender model: wide lower drum, sloped walls narrowing to a cupola, 3.91 m loft, 6.85 m deck height. See [[deck-2]].\n- Deck 1 is a small, cramped server room in the nose, reached by a ladder from the bridge loft.\n- Stair angle follows from each flight's foot and head positions (about 53 degrees) instead of a fixed 50.\n- Deck signs added on one wall per deck: DECK, a very large number, the deck name, in the Bitsumishi font.\n- Shaft ladder flipped to the -Y side, because the deck 3 to bridge flight stands on +Y.\n\n## 2026-11-14\n\n- Bridge is split level: four crash couches on the lower floor, two pilot couches on a loft.\n- Story seed: the player is a young pirate from an upstart Belter faction who finds the Roci adrift. See [[story-premise]].\n- Puzzles are science-based and solved with creativity and persistence. None designed yet.\n\n## 2026-11-13\n\n- Stairs are floating flights stacked directly under one another, centred on the floors, with a cutaway where each flight passes through.\n- Decks 3 and below are linked by a central ladder. Collision is off on the ladder railings.\n- FBX export path is fixed ([[pipeline]]).\n- Floor cutouts are sized from a player-capsule check so heads clear the slab above. Stair railings are pipes, not solid walls.\n\n## Earlier\n\n- Octagonal floor plans, after the Vlad Fabry Studio deck renders.\n- Final deck list of ten decks ([[decks-overview]]).\n- Scale up from canon to match the TV set.\n- Project setting Default Shape Complexity = Use Complex Collision As Simple, so imported meshes collide without separate collision hulls.", "order": 4, "section": "Project", "title": "Decision Log", "updatedAt": "2026-11-17T16:15:00.000Z"}, "deck-2": {"body": "## At a glance\n\n| | |\n|---|---|\n| Floor Z | 33.80 m |\n| Height | 6.85 m |\n| Inner size | about 7.7 by 9.2 m at floor level; sloped walls narrow to a cupola |\n| Loft | 3.91 m above the bridge floor |\n| Access | Floating flight from deck 3 (opening in the bridge floor); flight from the bridge floor to the loft; ladder from the loft to deck 1 |\n| Sign | BRIDGE on the sloped wall above the straight lower wall |\n\n## Layout\n\n- Split level. Lower floor: four crash couches, a comm table and six screens.\n- Loft: two pilot couches. The loft reaches the walls at the back and is open at the front.\n- Floor-to-loft flight: 16 steps of 0.244 m, about 52.5 degrees, 1.2 m wide, pipe railings.\n- Headroom: 3.81 m under the loft, 2.74 m on it.\n- The player capsule is 55 cm radius, 96 cm half height.\n\n## Puzzle hooks\n\nThe focal point of the game. Candidates: nav log reconstruction, faction hails, final burn plot.\n\nStory act: Acts 5 and 6.\n\n## To do\n\n- [ ] Playtest head clearance on both flights\n- [ ] Detailed bridge kit: couches, consoles, wall panels\n- [ ] Hero lighting pass\n\nBack to [[decks-overview]].", "deck": 2, "order": 2, "section": "Decks", "status": "blockout", "title": "Bridge", "updatedAt": "2026-11-17T15:40:00.000Z"}, "story-premise": {"body": "> **Draft.** The premise is yours. The lockdown spine below is a proposal that has not been approved.\n\n## Premise\n\nYou are a young pirate from an upstart Belter faction. You stumble on the Rocinante adrift, with no crew aboard. The point of the game is to discover what happened to the crew, locate them, and return the ship safely without angering the factions.\n\n## Proposed spine\n\nThe Roci is not dead, she is in lockdown. The crew left in a hurry and sealed the ship behind them. She treats you as a boarder, so you earn her trust deck by deck. Each restored system reveals a piece of what happened.\n\n## Themes\n\n- Competence over combat. Understanding a system is how you win.\n- A ship as a witness. Every room remembers its crew.\n- Neutrality is a skill. The factions all want the ship, and the player must not tip the balance.\n\n## See also\n\n- The player's dilemma and the stakes: [[story-motivation]]\n- The voice of the crew and the ship: [[story-voices]]\n- Act structure: [[story-acts]]\n- Open questions: [[story-open-questions]]", "order": 0, "section": "Story", "status": "concept", "title": "Premise and Spine", "updatedAt": "2026-11-17T16:15:00.000Z"}, "roadmap": {"body": "## Phases\n\n1. **Shell and layout.** Ten decks, stairs, ladders, collision. *Mostly done; being tuned in the level.*\n2. **Bridge vertical slice.** Final-ish modelling, materials and lighting for the bridge, plus two or three simple puzzles. Playtest.\n3. **Pipeline hardening.** Import automation, folder convention, collision presets, ladder triggers.\n4. **Story and puzzle chain.** Lock the spine, then design puzzles deck by deck ([[puzzle-map]]).\n5. **Remaining decks.** Detail, light and add puzzles, one deck at a time.\n6. **UI and audio.** Interaction prompts, logs and terminals, sound design.\n7. **Bottom half and tunnels.** Maintenance tunnels, torpedo and PDC outboard bays, polish.\n\n## Build order by deck\n\nTop half first (decks 1 to 6), bottom half later (7 to 10). The bridge is the focal point and gets nailed first.\n\n## Not scheduled\n\nVR port. Tripo-generated props. Voiced ship computer.", "order": 3, "section": "Project", "title": "Roadmap", "updatedAt": "2026-11-17T15:40:00.000Z"}, "puzzle-railgun": {"body": "> **Idea only.** The author loves the power of the Roci's railgun and wants it in the game, at least as a reference. Nothing here is designed.\n\n## Direction\n\nBring the railgun back online. Possible shapes:\n\n- **Clear a jam.** Work out why the projectile is stuck and free it safely.\n- **Bring it back online.** Power, charge and alignment, in stages.\n\nEither one gives the player a feel for how powerful the weapon is, without any shooting.\n\n## Where it lives\n\n[[deck-7]], Weapons Systems and Framing, plus power from [[deck-10]] and aiming data from the bridge ([[deck-2]]).\n\n## Science to draw on (candidates)\n\n- Charging a capacitor bank in the right order, and why it must not be rushed.\n- Rails, current and heat. Why a jam is dangerous.\n- Alignment and zeroing before firing.\n\n## Story role\n\nA late-game gate in Act 6 ([[story-acts]]). Restoring the railgun changes what options the player has when the factions press them. Whether to use it, and on whom, can tie into [[story-motivation]].\n\n## To design\n\nUse [[puzzle-template]]. Decide whether it is one puzzle or a chain across decks.", "order": 1.5, "section": "Puzzles", "status": "concept", "title": "The Railgun", "updatedAt": "2026-11-17T16:15:00.000Z"}, "deck-5": {"body": "## At a glance\n\n| | |\n|---|---|\n| Floor Z | 25.20 m |\n| Height | 2.6 m |\n| Inner size | 11 by 9.5 m |\n| Access | Shaft ladder |\n| Sign | GALLEY on the -Y wall |\n\n## Layout\n\n- Open plan. Two mess tables and kitchen counters round the walls.\n- A planter on the -X wall.\n\n## Puzzle hooks\n\nWater reclamation, food stores, the six place settings clue.\n\nStory act: Act 2, Life support.\n\n## To do\n\n- [ ] Detail pass\n\nBack to [[decks-overview]].", "deck": 5, "order": 5, "section": "Decks", "status": "greybox", "title": "Galley", "updatedAt": "2026-11-17T15:40:00.000Z"}, "story-open-questions": {"body": "- [ ] Does the lockdown spine fit, or should the crew's disappearance be darker or stranger?\n- [x] The ship's voice: not an AI. The crew speak through terminals, logs and recordings, and the ship chimes in indirectly ([[story-voices]]).\n- [ ] Who are the crew in this version? Canon characters, or an original crew aboard the Roci?\n- [ ] Which factions appear, and what does each want?\n- [ ] What is the failure state? Can the player lose, or only fail to find the best ending?\n- [ ] How long should a full playthrough be?\n- [ ] Who is the captain on the verge of going off the rails, and what shows it? ([[story-motivation]])\n- [ ] What exactly goes wrong if the player's faction takes the Roci?\n- [ ] What choices does the player get at the end, beyond telling or not telling?\n- [ ] Which season 6 events does the game acknowledge, and how directly?\n- [ ] Is the railgun one puzzle or a chain? ([[puzzle-railgun]])\n", "order": 2, "section": "Story", "status": "concept", "title": "Open Story Questions", "updatedAt": "2026-11-17T16:15:00.000Z"}, "deck-10": {"body": "## At a glance\n\n| | |\n|---|---|\n| Floor Z | 0 m |\n| Height | 6.8 m |\n| Inner size | 10 by 10 m |\n| Access | Bottom of the shaft ladder |\n| Sign | REACTOR on the -Y wall |\n\n## Layout\n\n- A ring of six containment coils round the foot of the ladder, with a gap on the ladder-exit side.\n- A reactor console on the -Y side.\n\n## Puzzle hooks\n\nStaged reactor start-up.\n\nStory act: Act 4, Power.\n\n## To do\n\n- [ ] Detail pass\n- [ ] Decide the reactor's visual language\n\nBack to [[decks-overview]].", "deck": 10, "order": 10, "section": "Decks", "status": "greybox", "title": "Reactor Core", "updatedAt": "2026-11-17T15:40:00.000Z"}, "vision": {"body": "## The game\n\nAn old-school, first-person puzzle adventure. The player explores the Rocinante and links puzzles across decks to complete a story. Puzzles use science, creativity and persistence.\n\n## Fixed decisions\n\n- **Setting:** entirely inside the ship. No flight or travel simulation.\n- **Non-commercial.** A personal project for the author's own enjoyment. Licensing caveats are not needed in discussions.\n- **Engine:** Unreal Engine 5.8 (stable). Blender builds the geometry. Tripo may help with props and textures.\n- **Scale:** the canon 46 m length is ignored. The ship is scaled up so interiors feel like the TV set, keeping the core shape.\n- **The Roci and the MCRN Tachi are the same ship.** Tachi cutaways count as Roci reference ([[references]]).\n- **VR:** later, if ever. The environment comes first.\n\n## Out of scope for now\n\n- Combat, flight, multiplayer.\n- Voice acting and a final soundtrack.\n- Anything outside the ship hull.\n\n## Ultimate version\n\nIndividual and linked puzzles across all ten decks, plus maintenance tunnels between compartments. The build order is top half first ([[roadmap]]).", "order": 1, "section": "Project", "title": "Vision and Scope", "updatedAt": "2026-11-17T15:40:00.000Z"}, "how-we-work": {"body": "One lead and one collaborator, not a committee. The lead decides. Claude drafts, builds scripts, researches and checks. The roles below are hats that Claude puts on in turn, not separate teams.\n\n| Hat | What it covers | Where it lives |\n|---|---|---|\n| Story | Premise, acts, crew, reveals | [[story-premise]] |\n| Gameplay and puzzles | Puzzle chain, interactions, state | [[puzzle-map]] |\n| Level design | Deck layouts, stairs, ladders, props | [[blender-script]], deck pages |\n| Look dev | Materials, lighting, post-process | not started |\n| UI | HUD, interaction prompts, menus | not started |\n| Pipeline | Blender to Unreal, naming, collision | [[pipeline]] |\n\n## Rules of thumb\n\n- **This wiki is the source of truth.** If a decision is made in chat, it goes in [[decision-log]] and on the relevant page.\n- **One deck at a time.** Take a deck to final-ish quality before starting the next one, so pipeline problems show up early.\n- **The script owns the shell, you own the contents.** Hand-made detail stays in your own Blender collection. Re-running the script replaces only the `Roci_DeckStack` collection.\n- **Playtest early.** Head clearance, stair feel and ladder feel are tested in the level, not on paper.\n- **Parallel work is for research and drafting only.** Lore checks, alternative puzzle chains, reference gathering. Nothing is decided without the lead.", "order": 2, "section": "Project", "title": "How We Work", "updatedAt": "2026-11-17T15:40:00.000Z"}, "story-acts": {"body": "Proposed structure, six acts. Decks are listed in the order they open up.\n\n| Act | Decks | What you do | What you learn |\n|---|---|---|---|\n| 1. Boarding | [[deck-3]] | Cycle the airlock on emergency power and find a suit that fits in the armoury. | The ship was abandoned in order. Nothing was looted. |\n| 2. Life support | [[deck-4]], [[deck-5]] | Balance the air mix in the med bay and restart water reclamation through the galley. | Six place settings were left on the mess table, so they had passengers. |\n| 3. Who they were | [[deck-6]] | Open the cabins by working out each crew member's habits from their belongings. | Personal logs give the first hint of who the passengers were. |\n| 4. Power | [[deck-8]], [[deck-10]] | Machine a replacement part in the shop and bring the reactor up in stages. | The reactor was shut down on purpose, to hide the ship. |\n| 5. Eyes and ears | [[deck-1]], [[deck-2]] | Realign the comm array and reconstruct the nav log from sensor fragments on the bridge. | Where the crew went, and which factions are hunting for the ship. |\n| 6. The choice | [[deck-2]], [[deck-7]], [[deck-9]] | Plot a burn to the crew using real orbital reasoning while answering three faction hails. | Whether you return her quietly, or start a war. |\n\n## Pacing notes\n\n- Weapons (deck 7) and cargo (deck 9) stay locked until late, so the ship opens up gradually.\n- Maintenance tunnels become shortcuts around locked hatches once they are added.", "order": 1, "section": "Story", "status": "concept", "title": "Acts", "updatedAt": "2026-11-17T15:40:00.000Z"}, "story-voices": {"body": "> **Author's direction.** The crew of the Roci are the voice of the story.\n\n## The idea\n\nThe Roci is always a character. The crew speak through what they left behind, and the ship itself chimes in on the story too, but **not on the nose, not as an AI**. That has been done in other games.\n\n## Carriers for the crew's voice\n\n- Hand terminals left around the ship\n- Ship logs\n- Video recordings\n- Personal belongings that tell the player who lived where (see [[deck-6]])\n\n## The ship's own voice\n\nSubtle and indirect. Think of the ship answering through what it does:\n\n- A door that opens for the player a little too late, or not at all\n- Systems that come back in the order the crew would have restored them\n- Lights, pressure and sound that change when the player is on the right track\n\nNo spoken narrator, no chatbot, no talking computer.\n\n## Design rules\n\n- Each deck holds at least one voice item, and a puzzle should be able to ask the player to read or listen.\n- Voice items carry clues for puzzles as well as story.\n- Nothing is delivered as exposition. The player pieces it together.\n- Tone: the crew sounded like people. They joked, argued and worried.\n\n## See also\n\n[[story-motivation]], [[story-acts]], [[puzzle-principles]]", "order": 1.5, "section": "Story", "status": "concept", "title": "Voices Left Behind", "updatedAt": "2026-11-17T16:15:00.000Z"}, "deck-7": {"body": "## At a glance\n\n| | |\n|---|---|\n| Floor Z | 14.50 m |\n| Height | 7.5 m |\n| Inner size | 11.5 by 10 m |\n| Access | Shaft ladder |\n| Sign | WEAPONS on the -Y wall |\n\n## Layout\n\n- A tall deck showing the ship's internal framing.\n- Two torpedo magazines, four frame columns and a fire-control console.\n\n## Puzzle hooks\n\nLocked until late. Fire-control and magazine puzzles, and the railgun: clear a jam and bring it back online ([[puzzle-railgun]]).\n\nStory act: Act 6, The choice.\n\n## To do\n\n- [ ] Decide whether the deck should have a mezzanine\n\nBack to [[decks-overview]].", "deck": 7, "order": 7, "section": "Decks", "status": "greybox", "title": "Weapons Systems and Framing", "updatedAt": "2026-11-17T16:15:00.000Z"}, "stairs-and-ladders": {"body": "## Stairs\n\nFloating flights: thin treads hung from stringers, pipe railings, no risers. Each upper floor has a cutaway where the flight passes through.\n\n- **Angle:** follows from each flight's foot and head positions. Both current flights are about 53 degrees.\n- **Cutaway size:** a player capsule is walked up the flight and the opening starts early enough that the head clears the slab by 10 cm. This fixed a head hit at the back edge of the bridge floor opening.\n- **Railings:** pipes around the opening with no centre post, so nothing floats over the hole.\n\n## Ladders\n\n- **Shaft ladder:** decks 3 to 10, in the middle of the floor. The opening is 1.6 m square. The ladder is on the -Y side and climbers step off toward -Y.\n- **Loft ladder:** from the bridge loft up to deck 1, through a 1.3 m wide hole in deck 1's floor. The ladder is on the +Y side of the hole.\n- **Collision:** the ladder rungs and the railings around the ladder openings use `_NoCol` objects, so the player can step on and off easily.\n\n## Climb triggers (Unreal, centimetres)\n\n| Trigger | Location (X, Y, Z) | Box extent (half sizes) |\n|---|---|---|\n| Shaft | 0, 0, 1540 | 45, 45, 1560 |\n| Loft | 0, 118, 3948 | 45, 45, 177 |\n\nIf the loft box is not under the opening in Unreal, flip the sign of Y. See [[ladder-blueprint]].", "order": 2, "section": "Pipeline", "title": "Stairs and Ladders", "updatedAt": "2026-11-17T15:40:00.000Z"}, "deck-3": {"body": "## At a glance\n\n| | |\n|---|---|\n| Floor Z | 30.40 m |\n| Height | 3.4 m |\n| Inner size | 10 by 9 m |\n| Access | Floating flight up to the bridge on the +Y side; shaft ladder down, on the -Y side of the shaft |\n| Sign | AIRLOCK on the -Y wall |\n\n## Layout\n\n- Airlock chamber on the +X side, with a door.\n- Three weapon lockers on the -X wall.\n- A bench on the -Y wall.\n- Flight to the bridge: 14 steps, about 54 degrees, foot 3.4 m and head 0.9 m on the Y axis.\n\n## Puzzle hooks\n\nThe player's entry point. Candidates: emergency-power airlock cycle, finding a fitting suit.\n\nStory act: Act 1, Boarding.\n\n## To do\n\n- [ ] Check the space at the foot of the flight\n- [ ] Suit lockers (removed from the first pass)\n\nBack to [[decks-overview]].", "deck": 3, "order": 3, "section": "Decks", "status": "blockout", "title": "Airlock and Armoury", "updatedAt": "2026-11-17T15:40:00.000Z"}, "tasks": {"body": "Click a checkbox to tick it off (editors only). Edit the page to add items.\n\n## Next up\n\n- [ ] Re-import the v7 FBX and set Collision Presets to NoCollision on every `_NoCol` object\n- [ ] Add the second ladder trigger for the bridge loft ([[ladder-blueprint]])\n- [ ] Finish wiring `BP_ShaftLadder` (begin overlap, end overlap, tick)\n- [ ] Walk decks 1 to 3 in the level and report head clearance and anything that snags\n- [ ] Confirm the deck signs show in the Bitsumishi font\n- [ ] Decide whether the story spine fits ([[story-open-questions]])\n- [ ] Work the motivation dilemma into the acts ([[story-motivation]])\n- [ ] Brainstorm the railgun puzzle ([[puzzle-railgun]])\n- [ ] List voice items per deck: terminals, logs, recordings ([[story-voices]])\n\n## Soon\n\n- [ ] Puzzle brainstorm, one act at a time ([[puzzle-map]])\n- [ ] Detailed bridge kit: couches, consoles, wall panels as modular pieces\n- [ ] Project folder and naming convention ([[pipeline]])\n- [ ] Outboard torpedo and PDC bays\n\n## Done\n\n- [x] Ten-deck greybox script with stairs and ladders\n- [x] Floating stairs with pipe railings and capsule-checked cutouts\n- [x] Split-level bridge built from the hand-edited model\n- [x] Deck signs on every deck\n- [x] Project wiki", "order": 5, "section": "Project", "title": "Tasks", "updatedAt": "2026-11-17T16:15:00.000Z"}, "deck-4": {"body": "## At a glance\n\n| | |\n|---|---|\n| Floor Z | 27.80 m |\n| Height | 2.6 m |\n| Inner size | 10 by 9 m |\n| Access | Shaft ladder |\n| Sign | MED BAY on the +Y wall |\n\n## Layout\n\n- Med bay on the -X side: two beds and an autodoc.\n- Lab on the +X side: counter along the wall and an island.\n- Hygiene stalls along the -Y wall and a counter on +Y.\n- Partition walls with 1.3 m door openings.\n\n## Puzzle hooks\n\nAir-mix balancing, sample analysis, medical logs.\n\nStory act: Act 2, Life support.\n\n## To do\n\n- [ ] Check door openings against the capsule\n- [ ] Detail pass\n\nBack to [[decks-overview]].", "deck": 4, "order": 4, "section": "Decks", "status": "greybox", "title": "Med Bay and Labs", "updatedAt": "2026-11-17T15:40:00.000Z"}, "decks-overview": {"body": "Ten decks on one vertical axis. Engines are at the bottom, so thrust gravity is \"down\". Z = 0 is the floor of deck 10, so switching decks on or off never moves the others. All figures are metres from the Blender script ([[blender-script]]).\n\n| Deck | Name | Floor Z | Height | Inner size (X by Y) | Link to the deck above |\n|---|---|---|---|---|---|\n| 1 | [[deck-1\\|Sensors, servers, RCS]] | 40.65 | 2.6 | about 3.8 by 5.4, tapering | Ladder from the bridge loft |\n| 2 | [[deck-2\\|Bridge]] | 33.80 | 6.85 | about 7.7 by 9.2, drum and cupola | Flight to the loft, then ladder up |\n| 3 | [[deck-3\\|Airlock and armoury]] | 30.40 | 3.4 | 10 by 9 | Floating flight to the bridge |\n| 4 | [[deck-4\\|Med bay and labs]] | 27.80 | 2.6 | 10 by 9 | Shaft ladder |\n| 5 | [[deck-5\\|Galley]] | 25.20 | 2.6 | 11 by 9.5 | Shaft ladder |\n| 6 | [[deck-6\\|Torpedo, junior crew, officers]] | 22.00 | 3.2 | 11.5 by 10 | Shaft ladder |\n| 7 | [[deck-7\\|Weapons and framing]] | 14.50 | 7.5 | 11.5 by 10 | Shaft ladder |\n| 8 | [[deck-8\\|Engineering and shop]] | 11.50 | 3.0 | 11 by 9.5 | Shaft ladder |\n| 9 | [[deck-9\\|PDC and cargo bay]] | 6.80 | 4.7 | 11.5 by 10 | Shaft ladder |\n| 10 | [[deck-10\\|Reactor core]] | 0.00 | 6.8 | 10 by 10 | Shaft ladder |\n\n## Vertical links\n\n- **Decks 1, 2, 3:** floating stair flights and one short ladder, centred on the floors. Each upper floor has a cutaway where the flight passes through. See [[stairs-and-ladders]].\n- **Decks 3 to 10:** one central ladder shaft, a 1.6 m square opening in each floor.\n- **Below the airlock deck** only the ladder is used. There are no stairs.\n\n## Shape\n\nOctagonal floor plans (a rectangle with chamfered corners), after the Vlad Fabry Studio deck renders ([[references]]). The bridge is the exception: a drum with sloped walls narrowing to a cupola.", "order": 0, "section": "Decks", "status": "greybox", "title": "Deck Stack Overview", "updatedAt": "2026-11-17T15:40:00.000Z"}, "deck-8": {"body": "## At a glance\n\n| | |\n|---|---|\n| Floor Z | 11.50 m |\n| Height | 3.0 m |\n| Inner size | 11 by 9.5 m |\n| Access | Shaft ladder |\n| Sign | ENGINEERING on the -Y wall |\n\n## Layout\n\n- The shop is walled off on the -X side, with a workbench and a rack.\n- Two tanks in the +X corners and an engineering console.\n- An equipment rack and a parts bench along the walls.\n\n## Puzzle hooks\n\nMachining a replacement part, power routing.\n\nStory act: Act 4, Power.\n\n## To do\n\n- [ ] Detail pass\n\nBack to [[decks-overview]].", "deck": 8, "order": 8, "section": "Decks", "status": "greybox", "title": "Engineering and Machine Shop", "updatedAt": "2026-11-17T15:40:00.000Z"}, "puzzle-map": {"body": "> **Draft.** No puzzles are designed yet. This is the skeleton the puzzles will hang on. It follows [[story-acts]].\n\n| Act | Deck | System | Puzzle idea (to be designed) | Unlocks |\n|---|---|---|---|---|\n| 1 | [[deck-3]] | Airlock | Cycle the lock on emergency power | Entry, suit |\n| 2 | [[deck-4]] | Air | Balance the air mix | Breathable decks |\n| 2 | [[deck-5]] | Water | Restart reclamation | Galley logs |\n| 3 | [[deck-6]] | Cabins | Work out each crew member's habits | Personal logs |\n| 4 | [[deck-8]] | Machining | Make a replacement part | Reactor access |\n| 4 | [[deck-10]] | Power | Staged reactor start-up | Full power |\n| 5 | [[deck-1]] | Comms | Realign the comm array | Nav fragments |\n| 5 | [[deck-2]] | Navigation | Reconstruct the nav log | Crew location |\n| 6 | [[deck-2]] | Burn | Plot a burn, answer faction hails | Ending |\n| 6 | [[deck-7]] | Railgun | Clear the jam, bring it back online ([[puzzle-railgun]]) | Ending options |\n| 6 | [[deck-9]] | Cargo | Late-game gate | Ending options |\n\n## Rules for the chain\n\n- Every puzzle names the system it restores and what it unlocks.\n- Any puzzle that gates progress has a second clue elsewhere on the ship.\n- Weapons and cargo stay locked until late.", "order": 1, "section": "Puzzles", "status": "concept", "title": "Puzzle Map (Draft)", "updatedAt": "2026-11-17T16:15:00.000Z"}, "blender-script": {"body": "`roci_deck_stack_greybox.py`, currently **v7**. Paste it into Blender's Scripting workspace and run it. It builds everything in a collection called `Roci_DeckStack` and exports the FBX.\n\n## What it builds\n\n- Ten decks: walls, floor with cutouts, optional ceiling skin, partitions with door openings, and placeholder props.\n- Floating stair flights with pipe railings, and the bridge loft.\n- The shaft ladder, loft ladder and the railings around ladder openings.\n- A deck sign on one wall of every deck, in the Bitsumishi font (embedded in the script).\n\n## Where to change things\n\n| To change | Edit |\n|---|---|\n| Deck height, size, chamfer, link type | `DECKS` table |\n| Bridge wall shape | `DECK_RINGS` |\n| Loft outline, height, flight positions | `LOFT` block |\n| Stair positions | `STAIRS` table |\n| Rooms and props | `interiors()` |\n| Sign text and wall | `SIGNS` table |\n| Player capsule used for cutouts | `PLAYER_RADIUS`, `PLAYER_HALF_HEIGHT`, `PLAYER_MARGIN` |\n\n## Key numbers\n\n- Wall and slab thickness 0.20 m. Railing height 1.05 m. Door openings 1.3 by 2.1 m.\n- Stairs: 0.24 m steps, 1.2 m clear width, pipe railings 0.85 m above the nosing.\n- Capsule (Unreal First Person template): 55 cm radius, 96 cm half height, 10 cm margin under the slab above.\n\n## Versions\n\n- v7: deck signs, font embedded.\n- v6: bridge rebuilt from the hand-edited model, deck 1 as a nose server room, loft ladder.\n- v5: split-level bridge, rooms and props on every deck.\n- v4: capsule-checked cutouts, no centre post, pipe railings.\n- v3: floating stacked stairs, ladder shaft, FBX export.", "order": 1, "section": "Pipeline", "title": "Blender Script", "updatedAt": "2026-11-17T15:40:00.000Z"}, "deck-6": {"body": "## At a glance\n\n| | |\n|---|---|\n| Floor Z | 22.00 m |\n| Height | 3.2 m |\n| Inner size | 11.5 by 10 m |\n| Access | Shaft ladder |\n| Sign | CREW on the -Y wall, at the end of the corridor |\n\n## Layout\n\n- A fore-aft corridor through the shaft lobby.\n- Three cabins on each side with bunks and lockers.\n- The outboard torpedo launcher is not modelled yet.\n\n## Puzzle hooks\n\nOpening cabins from each crew member's habits and belongings.\n\nStory act: Act 3, Who they were.\n\n## To do\n\n- [ ] Model the outboard torpedo launcher\n- [ ] Name the cabins\n\nBack to [[decks-overview]].", "deck": 6, "order": 6, "section": "Decks", "status": "greybox", "title": "Torpedo Launcher, Junior Crew, Officers", "updatedAt": "2026-11-17T15:40:00.000Z"}, "puzzle-principles": {"body": "Puzzles in this game are physical reasoning, not arbitrary codes.\n\n- **Use real science.** Pressure, power, signal alignment and orbital timing. The player should be able to reason the answer from how the system works.\n- **Reward creativity and persistence.** More than one route to a solution where possible. Failure is informative, not punishing.\n- **Link across decks.** Something learned on one deck unlocks something on another.\n- **The ship teaches.** Labels, logs and diagrams in the environment explain the rules. No tutorial pop-ups.\n- **Gate by systems, not keys.** Restoring life support, power and comms opens the ship step by step.\n- **No dead ends.** The player can always go back to a deck they have already opened.\n\nSee [[puzzle-map]] for the draft chain and [[puzzle-template]] for how to write one up.", "order": 0, "section": "Puzzles", "status": "concept", "title": "Puzzle Principles", "updatedAt": "2026-11-17T15:40:00.000Z"}, "puzzle-template": {"body": "Copy this when designing a puzzle.\n\n## Name\n\nOne line.\n\n## System and deck\n\nWhich ship system, which deck, which room.\n\n## The problem\n\nWhat the player sees and what is wrong.\n\n## The science\n\nWhat real principle the solution rests on.\n\n## Clues in the environment\n\nWhere the player learns the rules. At least two.\n\n## Solution\n\nStep by step.\n\n## What it unlocks\n\nA door, a log, a system, a story beat.\n\n## Props and interactions needed\n\nList for the level and Blueprint work.\n\n## Failure and hints\n\nWhat happens when the player is wrong, and how the game nudges.", "order": 2, "section": "Puzzles", "title": "Puzzle Template", "updatedAt": "2026-11-17T15:40:00.000Z"}, "references": {"body": "## Cross-section and deck art\n\n- **Vlad Fabry Studio, MCRN Tachi cross-section.** The full deck stack. The ship nose shape is the guide for deck 1.\n- **Vlad Fabry Studio deck renders.** Individual decks, numbered to match [[decks-overview]]: 2 bridge, 3 airlock and armoury, 4 med bay and labs, 5 galley, 6 crew quarters, 8 engineering shop, 9 cargo bay. No art for decks 1, 7 and 10.\n- **Production \"Roci Interior Layout 02\".** The interior layout sketch.\n- **Author's orthographic stair sketch.** Floating flights stacked and centred ([[stairs-and-ladders]]).\n\n## Notes\n\n- The Roci and the MCRN Tachi are the same ship. Tachi cutaways are direct Roci reference.\n- The renders are loved for layout and props, but the game will have much better detail and lighting.\n\n## Font\n\nDeck signs use **Bitsumishi** (`BITSUMIS.TTF`), kept in the project's `art` folder and embedded in the Blender script.", "order": 0, "section": "Reference", "title": "References", "updatedAt": "2026-11-17T15:40:00.000Z"}, "pipeline": {"body": "## Flow\n\n1. **Blender.** A parametric Python script builds the deck stack ([[blender-script]]). Hand-made detail lives in the author's own collection.\n2. **FBX export.** The script exports straight to the project folder.\n3. **Unreal 5.8.** Import the FBX. Set collision, place the ladder triggers, build gameplay ([[unreal-setup]], [[ladder-blueprint]]).\n\n## Paths\n\nPaths are relative to the project root folder.\n\n- FBX export: `fbx/Roci_Graybox.fbx`\n- Blender source: `blender/`\n- Art and fonts: `art/`\n\n## Conventions\n\n- Metres, Z up. Z = 0 is the reactor-core floor.\n- One object per deck part: `Deck{n}_{Name}_Walls`, `_Floor`, `_Partitions`, `_Props`, plus stairs, railings and ladders.\n- Objects ending in `_NoCol` have collision turned off in Unreal.\n- Never edit objects inside `Roci_DeckStack` by hand. The script replaces them on every run.\n\n## Sending edits back to Claude\n\nSee [[bridge-edit-workflow]].", "order": 0, "section": "Pipeline", "title": "Pipeline Overview", "updatedAt": "2026-11-17T15:40:00.000Z"}, "bridge-edit-workflow": {"body": "You can reshape primitives by hand in Blender and have Claude fold the result back into the script.\n\n## Editing\n\n- Work on a **copy**. Re-running the script deletes and rebuilds `Roci_DeckStack`. Move or duplicate objects into your own collection first.\n- Keep one object per thing, with a clear name: `Loft`, `Couch_Lower_1`, `Stairs_2to3`.\n- Stay with boxes, cylinders and extruded outlines. Bevels, booleans and sculpts can only be approximated.\n- Leave the deck at its height and centred on the ship axis.\n- Add new things as rough, clearly named blocks.\n\n## Sending\n\n1. Select everything in your collection and apply transforms (Ctrl+A, All Transforms).\n2. File, Export, Wavefront (.obj), Selection Only, Forward Y, Up Z.\n3. Attach the .obj in chat. Screenshots help.\n\n## What Claude does\n\nMeasures each object, straightens and mirrors it, maps it to script parameters, and flags conflicts such as headroom under the capsule limit.", "order": 5, "section": "Pipeline", "title": "Editing in Blender and Sending It Back", "updatedAt": "2026-11-17T15:40:00.000Z"}, "home": {"body": "A first-person puzzle adventure set entirely inside the Rocinante, the MCRN Tachi from *The Expanse*. You are a young pirate from an upstart Belter faction who finds the ship adrift with no crew aboard. Find out what happened to the crew, track them down, and return the ship to them without angering the factions.\n\nThis is a personal, non-commercial project. It is built in Unreal Engine 5.8, with Blender for geometry. A VR port may come later.\n\n## Where things stand\n\n- Ship shell: ten octagonal decks stacked on one axis, generated by one Blender script ([[blender-script]]).\n- Decks 1 to 3 are hand-tuned and playable. The bridge is a split-level room with a pilots' loft ([[deck-2]]).\n- Decks 4 to 10 have first-pass rooms and props only.\n- Story: a draft spine exists ([[story-premise]]). No puzzles are designed yet ([[puzzle-map]]).\n- Look dev and UI have not started. They wait for a vertical slice ([[roadmap]]).\n\n## Start here\n\n- What the game is and is not: [[vision]]\n- What to do next: [[tasks]]\n- Why things are the way they are: [[decision-log]]\n- How the work is organised: [[how-we-work]]\n- Every deck: see the Decks section in the contents list.", "order": 0, "section": "Project", "title": "Overview", "updatedAt": "2026-11-17T15:40:00.000Z"}, "story-motivation": {"body": "> **Author's notes, not yet worked into the acts.** Captured as given.\n\n## The player's dilemma\n\nThe player has found something enormous and has to decide who to tell.\n\n- **Report it.** Salvaging the Rocinante could make the player's name, raise their faction's standing, and bring real power.\n- **Stay quiet.** The game is set **after the events of season 6** of the show. The Roci and her crew mean something to everyone, and dishonouring them is a serious wrong. Handing the ship over as a trophy would be exactly that.\n- **The pact.** There is a fragile peace between rival factions. A prize like this could break it. Telling the superiors is never a neutral act.\n\nThe tension is between ambition and loyalty on one side, and the cost to the fragile pact on the other.\n\n## A bad outcome if the faction wins the ship\n\nThe player's own faction gaining control of the Roci should be a real danger, not a reward. One idea: a **captain who is on the verge of going off the rails**. Give the ship to that captain and things go badly.\n\nThis gives the ending a shape. The right choice is the one that protects the ship, the crew's memory and the pact, even if it costs the player the glory.\n\n## How it connects\n\n- Premise and spine: [[story-premise]]\n- Where the choice lands: Act 6 in [[story-acts]]\n- How the crew's story reaches the player: [[story-voices]]\n\n## Open points\n\nSee [[story-open-questions]]: who the captain is, what the bad outcome looks like, and what the player can choose.", "order": 0.5, "section": "Story", "status": "concept", "title": "Motivation and Stakes", "updatedAt": "2026-11-17T16:15:00.000Z"}, "deck-1": {"body": "## At a glance\n\n| | |\n|---|---|\n| Floor Z | 40.65 m |\n| Height | 2.6 m |\n| Inner size | about 3.8 by 5.4 m, walls taper toward the top |\n| Access | Ladder from the bridge loft through a 1.3 m hole in this deck's floor; step off toward -Y |\n| Sign | SERVERS on the -Y wall |\n\n## Layout\n\n- Small and cramped, fitted into the nose of the ship.\n- Four low server racks (two a side) with a narrow aisle.\n- Improvised: there is no concept art for this deck.\n\n## Puzzle hooks\n\nImprovised. Server racks suggest log recovery, data routing and comm-array puzzles.\n\nStory act: Act 5, Eyes and ears.\n\n## To do\n\n- [ ] Decide what the sensor core looks like\n- [ ] Tune rack positions so the aisle stays walkable\n\nBack to [[decks-overview]].", "deck": 1, "order": 1, "section": "Decks", "status": "blockout", "title": "Sensors, Servers, RCS", "updatedAt": "2026-11-17T15:40:00.000Z"}};
+  function start() {
+    var next = {}; Object.keys(SNAP).forEach(function (k) { next[k] = Object.assign({ slug: k }, SNAP[k]); });
+    pages = next; loaded = true; clearTimeout(loadTimer); storeProblem = ""; renderSide(); renderMain();
+  }
+  start();
+})();
+</script>
+</body></html>
